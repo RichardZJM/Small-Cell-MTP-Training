@@ -190,82 +190,18 @@ def writeMDInput(fileName: str, jobProperties: dict):
     # Total number of atoms
     num_atoms = 2 * nx * ny * nz  # 2 atoms per unit cell in BCC
 
-    # Create atom types
-    if num_elem == 1:  # for monoelemental...
-        atom_types = [0] * num_atoms  # All atoms are of the same type
-    else:  # for multi elements
-        atom_types = []
-        for i in range(
-            10
-        ):  # 10 tries to generate valid concentrations otherwise just send it
-            if len(np.unique(atom_types)) > 1:
-                break
-
-            # Generate random concentrations using a uniform distribution.
-            concentrations = np.random.uniform(0.01, 1, size=num_elem)
-            concentrations /= np.sum(concentrations)  # Normalize to sum to 1
-
-            atom_types = np.random.choice(
-                np.arange(num_elem), size=num_atoms, p=concentrations
-            )
-
     # Create mass block
     mass_block = ""
     for i in range(num_elem):
         mass_block += "mass  {} {}\n".format(i + 1, jobProperties["atomicWeights"][i])
-
-    # Create atoms block
-    create_atoms_block = ""
-    n_created = 0
-    for i in range(nx):
-        for j in range(ny):
-            for k in range(nz):
-                for base_atom in [
-                    (0, 0, 0),
-                    (0.5, 0.5, 0.5),
-                ]:  # BCC basis atoms
-                    if (
-                        n_created < num_atoms
-                    ):  # This check is important! Before, we created too many atoms
-                        x = (
-                            (i + base_atom[0])
-                            / nx
-                            * jobProperties["boxDimensions"][0]
-                            # * jobProperties["latticeParameter"]
-                        )
-                        y = (
-                            (j + base_atom[1])
-                            / ny
-                            * jobProperties["boxDimensions"][1]
-                            # * jobProperties["latticeParameter"]
-                        )
-                        z = (
-                            (k + base_atom[2])
-                            / nz
-                            * jobProperties["boxDimensions"][2]
-                            # * jobProperties["latticeParameter"]
-                        )
-
-                        atom_type = atom_types[n_created] + 1  # +1 for LAMMPS numbering
-
-                        create_atoms_block += (
-                            "create_atoms {} single {} {} {}\n".format(
-                                atom_type, x, y, z
-                            )
-                        )
-                        n_created += 1
 
     newMDInput = templates.mdInputTemplate.format(
         base=jobProperties["latticeParameter"],
         ttt=jobProperties["temperature"],
         ppp=jobProperties["pressure"],
         pot=jobProperties["potFile"],
-        xdim=jobProperties["boxDimensions"][0],
-        ydim=jobProperties["boxDimensions"][1],
-        zdim=jobProperties["boxDimensions"][2],
-        num_elem=num_elem,
+        conc=np.random.uniform(0.01, 0.99),
         mass_block=mass_block,
-        create_atoms_block=create_atoms_block,
     )
 
     with open(fileName, "w") as f:

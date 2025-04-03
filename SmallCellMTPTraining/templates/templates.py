@@ -85,10 +85,52 @@ dimension        3
 boundary         p p p
 
 atom_style       atomic
-lattice          bcc {base}
-region           whole block 0 {xdim} 0 {ydim} 0 {zdim} units lattice
-create_box       {num_elem}  whole
+
+
+variable        a       equal  7.42399703
+variable        c       equal  1.633
+
+lattice custom {base}                               &
+        a1  0.5  -0.8660254038  0.0                &
+        a2  0.5   0.8660254038  0.0                &
+        a3  0.0   0.0           1.633     &
+    basis 0.0  0.0  0.0   &
+    basis 0.0  0.0  0.5 &
+    basis 0.83333333333 0.66666667  0.25 &
+    basis 0.333333333  0.1666666667 0.25 &
+    basis  0.83333333333 0.1666666667  0.25 &
+    basis 0.1666666667  0.333333333  0.75   &
+    basis 0.66666667 0.83333333333 0.75 &
+    basis 0.1666666667 0.83333333333  0.75 &
+    basis 0.33333333333 0.66666666666  0.0625   &
+    basis 0.66666666666  0.333333333333  0.9375    &
+    basis 0.66666666666  0.33333333333  0.5625  &
+    basis 0.33333333333 0.66666666666  0.4375
+
+# ===== Create simulation box =====
+region myregion prism 0 2 0 1 0 1 1.0 0 0 units lattice
+create_box 2 myregion
+
+# ===== Assign atom types during atom creation =====
+# A atoms (type 2): basis indices 1-4
+# B atoms (type 1): basis indices 5-12
+create_atoms    1 box                      &
+                basis 1 1               &  
+                basis 2 1               &  
+                basis 3 1               &  
+                basis 4 1               &  
+                basis 5 1               &  
+                basis 6 1               &  
+                basis 7 1               &  
+                basis 8 1               &  
+                basis 9 2               &  
+                basis 10 2               &  
+                basis 11 2               &  
+                basis 12 2               &  
+
+
 {mass_block}
+
 pair_style mlip      load_from={pot} extrapolation_control=true threshold_save=2.1 threshold_break=10  extrapolation_control:save_extrapolative_to=preselected.cfg
 pair_coeff * *
 
@@ -99,12 +141,13 @@ timestep	0.001
 thermo_style    custom step temp
 thermo 1000
 
-{create_atoms_block}
 
 fix     1 all npt temp {ttt} {ttt} 0.1 iso {ppp} {ppp} 1
 
-run             100000
+run             30000
 """
+# set type 1 type/ratio 2 {conc} 69420
+
 
 trainJobTemplate = """#!/bin/bash
 #SBATCH --account=def-hpcg1725
